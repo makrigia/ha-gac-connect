@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
-from .const import CONF_REGION, CONF_VIN, DOMAIN, PLATFORMS
+from .const import CONF_APP_VERSION, CONF_REGION, CONF_VIN, DOMAIN, PLATFORMS
 from .coordinator import ConfigEntryStore, GacCoordinator
 from .fridge import FridgeController, controls_enabled, remove_entities, store_key
 from .helpers import async_build_client
@@ -32,7 +32,9 @@ class GacRuntime:
 async def async_setup_entry(hass: HomeAssistant, entry: GacConfigEntry) -> bool:
     # Isolated session: this login's cookies must not mix with other integrations.
     http = async_create_clientsession(hass)
-    client = await async_build_client(hass, entry.data[CONF_REGION], http, ConfigEntryStore(hass, entry))
+    app_version = entry.options.get(CONF_APP_VERSION) or entry.data.get(CONF_APP_VERSION)
+    client = await async_build_client(hass, entry.data[CONF_REGION], http, ConfigEntryStore(hass, entry),
+                                      app_version=app_version)
     await client.load()
 
     _remove_retired_entities(hass, entry)

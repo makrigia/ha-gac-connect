@@ -5,12 +5,14 @@ reconfigure changes region/vehicle; options tune polling and privacy.
 """
 from __future__ import annotations
 
+import re
 from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from gac_connect.client import GacClient
 
 import voluptuous as vol
+from gac_connect.const import APP_VERSION
 from gac_connect.errors import GacError, LoginError, RateLimitedError
 
 from homeassistant.config_entries import (
@@ -30,6 +32,7 @@ from .helpers import async_build_client
 from .model_names import UnrecognisedModelCode, resolve_model_name
 from .const import (
     CONF_AC_MINUTES,
+    CONF_APP_VERSION,
     CONF_ENABLE_FRIDGE,
     CONF_ENABLE_TRACKER,
     CONF_MOBILE,
@@ -50,6 +53,11 @@ from .const import (
 
 REGIONS = ["AU", "NZ", "GB", "SG", "AE", "GR", "IL"]
 
+# The advertised app version is only ever shape-checked (e.g. "2.0.36").
+# It must NOT be validated against a list of known versions: that list is
+# exactly what goes stale and causes the (1001) code-send refusal.
+_APP_VERSION_SHAPE = re.compile(r"\d+\.\d+\.\d+")
+
 
 class GacConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
@@ -57,6 +65,7 @@ class GacConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         self._client: GacClient | None = None
         self._mobile: str | None = None
+        self._app_version: str = APP_VERSION
         self._region: str = "AU"
         self._view_registered = False
 
@@ -66,19 +75,26 @@ class GacConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             self._region = user_input[CONF_REGION]
             self._mobile = user_input[CONF_MOBILE]
-            try:
-                http = async_create_clientsession(self.hass)
-                self._client = await async_build_client(self.hass, self._region, http)
-                await self._client.start_captcha()
-            except RateLimitedError:
-                errors["base"] = "rate_limited"
-            except GacError:
-                errors["base"] = "cannot_connect"
+            version = (user_input.get(CONF_APP_VERSION) or "").strip()
+            if version and not _APP_VERSION_SHAPE.fullmatch(version):
+                errors[CONF_APP_VERSION] = "invalid_app_version"
             else:
-                return await self.async_step_captcha()
+                self._app_version = version or APP_VERSION
+                try:
+                    http = async_create_clientsession(self.hass)
+                    self._client = await async_build_client(
+                        self.hass, self._region, http, app_version=self._app_version)
+                    await self._client.start_captcha()
+                except RateLimitedError:
+                    errors["base"] = "rate_limited"
+                except GacError:
+                    errors["base"] = "cannot_connect"
+                else:
+                    return await self.async_step_captcha()
         schema = vol.Schema({
             vol.Required(CONF_REGION, default=self._region): vol.In(REGIONS),
             vol.Required(CONF_MOBILE): str,
+            vol.Optional(CONF_APP_VERSION, default=self._app_version): str,
         })
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
 
@@ -145,6 +161,7 @@ class GacConfigFlow(ConfigFlow, domain=DOMAIN):
                 return self.async_abort(reason="wrong_vehicle")
             return self.async_update_reload_and_abort(entry, data_updates={
                 CONF_SESSION: self._client.session.to_dict(), CONF_MOBILE: self._mobile,
+                CONF_APP_VERSION: self._app_version,
             })
 
         if len(vehicles) == 1:
@@ -166,6 +183,7 @@ class GacConfigFlow(ConfigFlow, domain=DOMAIN):
                 data={
                     CONF_REGION: self._region,
                     CONF_MOBILE: self._mobile,
+                    CONF_APP_VERSION: self._app_version,
                     CONF_VIN: vin,
                     CONF_MODEL: model_name,
                     CONF_SESSION: self._client.session.to_dict(),
@@ -191,6 +209,9 @@ class GacConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
         self._region = entry_data[CONF_REGION]
         self._mobile = entry_data.get(CONF_MOBILE)
+        entry = self._get_reauth_entry()
+        self._app_version = (entry.options.get(CONF_APP_VERSION)
+                             or entry_data.get(CONF_APP_VERSION) or APP_VERSION)
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -199,7 +220,8 @@ class GacConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         try:
             http = async_create_clientsession(self.hass)
-            self._client = await async_build_client(self.hass, self._region, http)
+            self._client = await async_build_client(
+                self.hass, self._region, http, app_version=self._app_version)
             await self._client.start_captcha()
         except RateLimitedError:
             errors["base"] = "rate_limited"
@@ -220,12 +242,20 @@ class GacOptionsFlow(OptionsFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             picture = (user_input.get(CONF_PICTURE) or "").strip()
-            if picture and not (picture.startswith("/") or picture.lower().startswith(("http://", "https://"))):
+            version = (user_input.get(CONF_APP_VERSION) or "").strip()
+            if version and not _APP_VERSION_SHAPE.fullmatch(version):
+                errors[CONF_APP_VERSION] = "invalid_app_version"
+            elif picture and not (picture.startswith("/") or picture.lower().startswith(("http://", "https://"))):
                 errors[CONF_PICTURE] = "invalid_picture"
             else:
-                return self.async_create_entry(data={**user_input, CONF_PICTURE: picture})
+                return self.async_create_entry(
+                    data={**user_input, CONF_PICTURE: picture, CONF_APP_VERSION: version})
         opts = {**self.config_entry.options, **(user_input or {})}
         schema = vol.Schema({
+            vol.Optional(CONF_APP_VERSION,
+                         description={"suggested_value": opts.get(
+                             CONF_APP_VERSION,
+                             self.config_entry.data.get(CONF_APP_VERSION, APP_VERSION))}): str,
             vol.Optional(CONF_SCAN_INTERVAL,
                          default=opts.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)):
                 vol.All(vol.Coerce(int), vol.Clamp(min=MIN_SCAN_INTERVAL)),
