@@ -14,7 +14,7 @@
     "gac_connect"
   ],
   "requirements": [
-    "gac-connect @ https://github.com/makrigia/gac-connect/archive/a94dd45b10a90d1bc56ae9e8e6e8f843ad5fb7e1.zip"
+    "gac-connect @ https://github.com/makrigia/gac-connect/archive/cf5afdcaf555f8af0842686c53c6d685b2e292f0.zip"
   ],
-  "version": "0.4.0b4"
+  "version": "0.4.0b5"
 }
