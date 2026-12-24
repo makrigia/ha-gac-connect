@@ -185,6 +185,9 @@
       "charge_pause": {
         "name": "Pause charging"
       },
+      "charger_unlock": {
+        "name": "Unlock charger"
+      },
       "refresh": {
         "name": "Refresh"
       },
