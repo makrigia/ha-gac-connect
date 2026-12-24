@@ -11,6 +11,7 @@ CONF_MOBILE: Final = "mobile"
 CONF_VIN: Final = "vin"
 CONF_SESSION: Final = "session"
 CONF_MODEL: Final = "model"
+CONF_APP_VERSION: Final = "app_version"
 
 # options
 CONF_SCAN_INTERVAL: Final = "scan_interval"
