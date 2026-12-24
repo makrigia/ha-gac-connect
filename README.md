@@ -15,7 +15,7 @@ odometer, charging, doors and windows, tyres, and charge control.
 > affiliates. GAC and AION are third-party trademarks of their respective
 > owners. Use it with a vehicle you own, on your own account.
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=wattferry&repository=ha-gac-connect&category=integration)
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=makrigia&repository=ha-gac-connect&category=integration)
 
 
 Supports **Australia and New Zealand**. Other regions appear in the list but
