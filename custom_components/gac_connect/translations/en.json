@@ -6,7 +6,11 @@
         "description": "Beta: unofficial, with limited testing. Remote commands act on your vehicle; use at your own risk. Sign in with the mobile number on your GAC account. You'll solve a slide puzzle and enter a code sent by SMS.",
         "data": {
           "region": "Region",
-          "mobile": "Mobile number"
+          "mobile": "Mobile number",
+          "app_version": "GAC app version"
+        },
+        "data_description": {
+          "app_version": "Must match the version your GAC app reports. Update it here when the app updates; an old version makes GAC refuse to send the SMS code."
         }
       },
       "sms": {
@@ -33,7 +37,8 @@
     "error": {
       "cannot_connect": "Could not reach GAC. Check your connection and try again.",
       "invalid_code": "That code was not accepted. Request a new one and try again.",
-      "rate_limited": "Too many requests to GAC just now. Wait a minute and try again."
+      "rate_limited": "Too many requests to GAC just now. Wait a minute and try again.",
+      "invalid_app_version": "Enter the version exactly as your GAC app reports it, for example 2.0.36."
     },
     "abort": {
       "already_configured": "This vehicle is already set up.",
@@ -56,16 +61,19 @@
           "picture": "Car picture on the map (optional)",
           "quiet_start": "Quiet hours start (HH:MM, optional)",
           "quiet_end": "Quiet hours end (HH:MM, optional)",
-          "ac_minutes": "A/C run time (minutes)"
+          "ac_minutes": "A/C run time (minutes)",
+          "app_version": "GAC app version"
         },
         "data_description": {
           "enable_fridge": "Shown when the car reports a fridge. Turn off to remove them, for example on a trim without one.",
-          "picture": "An image URL, or a /local/ path such as /local/my-car.png for a file in your config/www folder. Leave empty for the built-in AION V picture; other models show the entity's initials."
+          "picture": "An image URL, or a /local/ path such as /local/my-car.png for a file in your config/www folder. Leave empty for the built-in AION V picture; other models show the entity's initials.",
+          "app_version": "Must match the version your GAC app reports. Update it here when the app updates; an old version makes GAC refuse to send the SMS code."
         }
       }
     },
     "error": {
-      "invalid_picture": "Enter an image URL (https://…) or a path that starts with /, for example /local/my-car.png."
+      "invalid_picture": "Enter an image URL (https://…) or a path that starts with /, for example /local/my-car.png.",
+      "invalid_app_version": "Enter the version exactly as your GAC app reports it, for example 2.0.36."
     }
   },
   "entity": {
