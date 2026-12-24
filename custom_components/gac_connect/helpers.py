@@ -66,6 +66,7 @@ async def async_build_client(
     region: str,
     http: aiohttp.ClientSession,
     store: TokenStore | None = None,
+    app_version: str | None = None,
 ) -> GacClient:
     await async_setup_limits(hass)
     # A region may run on a separate national app's backend (see gac_connect's
@@ -74,4 +75,4 @@ async def async_build_client(
     # the wrong key and the backend rejects it outright.
     bundle = PROFILE_MATERIAL[REGIONS[region]["profile"]]
     material: Material = await hass.async_add_executor_job(load_material, bundle)
-    return GacClient(region, http, store, material=material)
+    return GacClient(region, http, store, material=material, app_version=app_version)
