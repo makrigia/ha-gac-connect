@@ -182,9 +182,6 @@
       "charge_now": {
         "name": "Charge now"
       },
-      "charge_pause": {
-        "name": "Pause charging"
-      },
       "charger_unlock": {
         "name": "Unlock charger"
       },
@@ -199,9 +196,6 @@
       }
     },
     "switch": {
-      "charging": {
-        "name": "Scheduled charging"
-      },
       "steering_heat": {
         "name": "Steering wheel heat"
       },

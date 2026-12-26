@@ -1,4 +1,4 @@
-"""Services: charge_now, charge_pause, set_charge_window, send_command."""
+"""Services: charge_now, set_charge_window, send_command."""
 from __future__ import annotations
 
 import voluptuous as vol
@@ -48,13 +48,6 @@ def async_register_services(hass: HomeAssistant) -> None:
         except GacError as err:
             raise HomeAssistantError(str(err)) from err
 
-    async def charge_pause(call: ServiceCall) -> None:
-        client, vin = _resolve(hass, call)
-        try:
-            await client.charge_pause(vin)
-        except GacError as err:
-            raise HomeAssistantError(str(err)) from err
-
     async def set_charge_window(call: ServiceCall) -> None:
         client, vin = _resolve(hass, call)
         try:
@@ -76,7 +69,6 @@ def async_register_services(hass: HomeAssistant) -> None:
     base = vol.Schema({vol.Optional(ATTR_VIN): cv.string})
     hass.services.async_register(DOMAIN, "charge_now", charge_now,
                                  base.extend({vol.Optional(ATTR_UNTIL_SOC): cv.boolean}))
-    hass.services.async_register(DOMAIN, "charge_pause", charge_pause, base)
     hass.services.async_register(DOMAIN, "set_charge_window", set_charge_window, base.extend({
         vol.Required(ATTR_START): cv.string, vol.Required(ATTR_STOP): cv.string,
         vol.Optional(ATTR_WEEKLY): cv.positive_int, vol.Optional(ATTR_UNTIL_SOC): cv.boolean,
