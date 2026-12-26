@@ -12,15 +12,6 @@ charge_now:
       description: Charge until the target state of charge instead of a stop time.
       selector: { boolean: {} }
 
-charge_pause:
-  name: Pause charging
-  description: Gate charging off until the next charge-now or window.
-  fields:
-    vin:
-      name: VIN
-      description: Which vehicle (optional if you have only one).
-      selector: { text: {} }
-
 set_charge_window:
   name: Set charge window
   description: Charge only inside a daily time window.

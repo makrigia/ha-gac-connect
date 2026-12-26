@@ -1,9 +1,4 @@
-"""Switches: pre-conditioning, the charge gate, steering-wheel heat, ventilation, flash lights.
-
-Scheduled charging: the car has no plain start/stop; this models the charge
-gate. On lets the car charge whenever plugged in; off gates charging via the
-schedule. Resuming takes the car a few minutes to act on.
-"""
+"""Switches: pre-conditioning, steering-wheel heat, ventilation, flash lights."""
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -15,7 +10,7 @@ from typing import Any
 from gac_connect.commands import validate_climate
 import logging
 
-from gac_connect.models import ChargingMode, VehicleStatus
+from gac_connect.models import VehicleStatus
 from gac_connect import command_session_id
 from gac_connect.push import PushResult
 
@@ -62,37 +57,10 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: GacConfigEntry, add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = entry.runtime_data.coordinator
-    entities: list[SwitchEntity] = [GacChargeSwitch(coordinator), GacClimateSwitch(coordinator)]
+    entities: list[SwitchEntity] = [GacClimateSwitch(coordinator)]
     entities.extend(GacCommandSwitch(coordinator, d) for d in SWITCHES)
     add_entities(entities)
     fridge.async_add_when_fitted(entry, coordinator, add_entities, lambda: [GacFridgeSwitch(coordinator)])
-
-
-class GacChargeSwitch(GacEntity, SwitchEntity):
-    _attr_translation_key = "charging"
-    _attr_icon = "mdi:ev-station"
-
-    def __init__(self, coordinator: GacCoordinator) -> None:
-        super().__init__(coordinator, "charge_switch")
-
-    @property
-    def is_on(self) -> bool | None:
-        if self.status is None or self.status.charging_mode is None:
-            return None
-        # FREE = charge on plug-in ("on"); SCHEDULED gate = paused ("off").
-        return self.status.charging_mode is ChargingMode.FREE
-
-    @property
-    def extra_state_attributes(self) -> dict[str, Any]:
-        return {"note": "resuming charge can take a few minutes to take effect"}
-
-    async def async_turn_on(self, **kwargs: Any) -> None:
-        await self._send(self.coordinator.client.charge_now(self.coordinator.vin))
-        await self.coordinator.async_request_refresh()
-
-    async def async_turn_off(self, **kwargs: Any) -> None:
-        await self._send(self.coordinator.client.charge_pause(self.coordinator.vin))
-        await self.coordinator.async_request_refresh()
 
 
 class GacCommandSwitch(GacEntity, SwitchEntity):
